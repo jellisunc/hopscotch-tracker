@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Hopscotch 2026 Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+  :root{
+    --bg: #14121a;
+    --surface: #1e1a28;
+    --surface-2: #262133;
+    --line: #362f45;
+    --text: #f4efe4;
+    --text-dim: #9d94ab;
+    --must: #ff3e7f;
+    --must-bg: #3a1225;
+    --check: #f2b705;
+    --check-bg: #372c05;
+    --coolio: #2fd9c4;
+    --coolio-bg: #0f3833;
+    --wild: #9b5de5;
+    --wild-bg: #251a3a;
+    --context: #6b6478;
+    --skip: #4a4557;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', -apple-system, sans-serif;
+    min-height: 100vh;
+    overscroll-behavior-y: contain;
+  }
+
+  .app { max-width: 480px; margin: 0 auto; padding-bottom: 40px; }
+
+  /* Header */
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: linear-gradient(180deg, #14121a 85%, transparent);
+    padding: 18px 16px 8px;
+  }
+  .title-row { display:flex; align-items: baseline; justify-content: space-between; margin-bottom: 2px; }
+  h1 {
+    font-family: 'Kalam', cursive;
+    font-weight: 700;
+    font-size: 28px;
+    margin: 0;
+    letter-spacing: 0.5px;
+    background: linear-gradient(90deg, var(--must), var(--wild) 60%, var(--coolio));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .subtitle { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1.5px; margin-top: 2px;}
+
+  .scribble {
+    height: 6px;
+    margin: 10px 0 12px;
+    background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 10px);
+    border-radius: 3px;
+    opacity: 0.6;
+  }
+
+  /* Day tabs */
+  .day-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .day-tab {
+    flex: 1;
+    padding: 9px 4px;
+    text-align: center;
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all .15s ease;
+    user-select: none;
+  }
+  .day-tab .d { display:block; font-size: 10px; font-weight: 500; opacity: .8; margin-top:1px; }
+  .day-tab.active {
+    background: var(--surface-2);
+    border-color: var(--must);
+    color: var(--text);
+    box-shadow: 0 0 0 1px var(--must) inset;
+  }
+
+  /* Filter chips */
+  .filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 6px; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .chip {
+    white-space: nowrap;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1.5px solid var(--line);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+  /* Progress */
+  .progress-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 4px 2px 10px;
+    font-size: 12px; color: var(--text-dim);
+  }
+  .progress-bar {
+    flex: 1; height: 6px; border-radius: 4px;
+    background: var(--surface-2); overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--coolio), var(--must));
+    border-radius: 4px;
+    transition: width .3s ease;
+  }
+
+  /* List */
+  .list { padding: 4px 16px; }
+  .venue-group-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--text-dim); margin: 18px 0 6px 2px; font-weight: 600;
+  }
+
+  .card {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 12px 12px 0;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: transform .1s ease, opacity .2s ease;
+  }
+  .card:active { transform: scale(0.98); }
+  .card.seen { opacity: 0.55; }
+  .card.skipped { opacity: 0.4; }
+
+  .tier-bar { width: 5px; border-radius: 6px; align-self: stretch; flex-shrink: 0; margin-left: 0; }
+  .tier-bar.must { background: var(--must); }
+  .tier-bar.check { background: var(--check); }
+  .tier-bar.coolio { background: var(--coolio); }
+  .tier-bar.wild { background: var(--wild); }
+  .tier-bar.context { background: var(--context); }
+
+  .card-body { flex: 1; min-width: 0; }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .time {
+    font-family: 'Space Grotesk', sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-size: 12px; font-weight: 700; color: var(--text-dim);
+    white-space: nowrap;
+  }
+  .artist-name {
+    font-size: 16px; font-weight: 700; line-height: 1.25; margin: 2px 0 3px;
+    word-break: break-word;
+  }
+  .card.seen .artist-name, .card.skipped .artist-name { text-decoration: line-through; text-decoration-color: var(--text-dim); }
+  .venue { font-size: 12.5px; color: var(--text-dim); }
+  .venue::before { content: "📍 "; }
+
+  .tag-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+  .tag {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+    padding: 2px 7px; border-radius: 999px;
+  }
+  .tag.must { background: var(--must-bg); color: var(--must); }
+  .tag.check { background: var(--check-bg); color: var(--check); }
+  .tag.coolio { background: var(--coolio-bg); color: var(--coolio); }
+  .tag.wild { background: var(--wild-bg); color: var(--wild); }
+  .tag.context { background: var(--surface-2); color: var(--context); }
+  .tag.conflict { background: #3a1a12; color: #ff9a5c; }
+
+  .note {
+    font-size: 12px; color: var(--text-dim); margin-top: 6px;
+    padding-top: 6px; border-top: 1px dashed var(--line);
+    line-height: 1.4;
+  }
+
+  .status-btn {
+    flex-shrink: 0;
+    width: 42px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stamp {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 2.5px solid var(--line);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    transition: all .15s ease;
+  }
+  .stamp.seen { border-color: var(--coolio); background: var(--coolio-bg); color: var(--coolio); transform: rotate(-8deg); }
+  .stamp.skipped { border-color: var(--skip); background: var(--surface-2); color: var(--text-dim); }
+
+  .now-glow {
+    box-shadow: 0 0 0 2px var(--must), 0 0 16px 0 rgba(255,62,127,0.4);
+  }
+  .now-badge {
+    position: absolute; top: -8px; left: 12px;
+    background: var(--must); color: white;
+    font-size: 9px; font-weight: 700; letter-spacing: 1px;
+    padding: 2px 8px; border-radius: 999px;
+    text-transform: uppercase;
+  }
+
+  .empty {
+    text-align: center; color: var(--text-dim); font-size: 13px; padding: 40px 20px;
+  }
+
+  footer {
+    text-align: center; font-size: 11px; color: var(--text-dim);
+    padding: 20px 16px 10px; opacity: 0.6;
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script>
+// ---------- DATA ----------
+const DAYS = [
+  { key: "thu", label: "Thu", date: "Sept 10" },
+  { key: "fri", label: "Fri", date: "Sept 11" },
+  { key: "sat", label: "Sat", date: "Sept 12" },
+];
+
+// tier: must | check | coolio | wild | context
+const ARTISTS = [
+  // ---------------- THURSDAY ----------------
+  { id:"th-cp1", day:"thu", time:"4:30 PM", sort:1630, artist:"Leo Brooks Band", venue:"City Plaza", tier:"context" },
+  { id:"th-cp2", day:"thu", time:"6:00 PM", sort:1800, artist:"Liz Cooper", venue:"City Plaza", tier:"must" },
+  { id:"th-cp3", day:"thu", time:"8:00 PM", sort:2000, artist:"Momma", venue:"City Plaza", tier:"check" },
+  { id:"th-cp4", day:"thu", time:"9:45 PM", sort:2145, artist:"Dexter and the Moonrocks", venue:"City Plaza", tier:"must", note:"Top pick of the night — headliner." },
+
+  { id:"th-ln1", day:"thu", time:"9:30 PM", sort:2130, artist:"Mdou Moctar (solo)", venue:"Lincoln Theater", tier:"context" },
+  { id:"th-ln2", day:"thu", time:"10:30 PM", sort:2230, artist:"Dos Santos", venue:"Lincoln Theater", tier:"wild", note:"Wildcard add — Chicago cumbia/psych/jazz. Dead slot on your night, no conflict." },
+  { id:"th-ln3", day:"thu", time:"11:30 PM", sort:2330, artist:"Pearl & The Oysters", venue:"Lincoln Theater", tier:"check", conflict:"th-1130", note:"Lost the 11:30 conflict to Qur'an Shaheed." },
+  { id:"th-ln4", day:"thu", time:"12:30 AM", sort:2530, artist:"Ron Gallo", venue:"Lincoln Theater", tier:"check" },
+
+  { id:"th-kg1", day:"thu", time:"9:00 PM", sort:2100, artist:"Patois Counselors", venue:"Kings", tier:"context" },
+  { id:"th-kg2", day:"thu", time:"10:00 PM", sort:2200, artist:"Cor de Lux", venue:"Kings", tier:"check", note:"You flagged this as lower priority yourself." },
+  { id:"th-kg3", day:"thu", time:"12:00 AM", sort:2500, artist:"Messthetics w/ James Brandon Lewis", venue:"Kings", tier:"check" },
+
+  { id:"th-nh1", day:"thu", time:"11:30 PM", sort:2330, artist:"Qur'an Shaheed", venue:"Nash Hall", tier:"must", conflict:"th-1130", note:"Picked over Pearl & The Oysters. Hushed solo set, not a party — go in expecting quiet." },
+
+  { id:"th-sl1", day:"thu", time:"9:00 PM", sort:2100, artist:"Long Relief", venue:"Slim's", tier:"coolio" },
+
+  { id:"th-ph1", day:"thu", time:"8:30 PM", sort:2030, artist:"sunshower", venue:"Pour House", tier:"context" },
+
+  { id:"th-ms1", day:"thu", time:"4:45 PM", sort:1645, artist:"Churchyard Ghost", venue:"Moore Square", tier:"context" },
+
+  // ---------------- FRIDAY ----------------
+  { id:"fr-cp1", day:"fri", time:"4:15 PM", sort:1615, artist:"Butcher Brown", venue:"City Plaza", tier:"must" },
+  { id:"fr-cp2", day:"fri", time:"5:30 PM", sort:1730, artist:"Thee Sinseers", venue:"City Plaza", tier:"must" },
+  { id:"fr-cp3", day:"fri", time:"7:00 PM", sort:1900, artist:"Duckwrth", venue:"City Plaza", tier:"must" },
+  { id:"fr-cp4", day:"fri", time:"9:45 PM", sort:2145, artist:"Cory Wong", venue:"City Plaza", tier:"must", note:"This is basically why you're going Friday." },
+
+  { id:"fr-ln1", day:"fri", time:"9:30 PM", sort:2130, artist:"Kooley High", venue:"Lincoln Theater", tier:"coolio" },
+  { id:"fr-ln2", day:"fri", time:"10:30 PM", sort:2230, artist:"Parlor Greens", venue:"Lincoln Theater", tier:"coolio" },
+  { id:"fr-ln3", day:"fri", time:"11:30 PM", sort:2330, artist:"Black Milk", venue:"Lincoln Theater", tier:"check" },
+  { id:"fr-ln4", day:"fri", time:"12:30 AM", sort:2530, artist:"Oddisee", venue:"Lincoln Theater", tier:"check" },
+
+  { id:"fr-kg1", day:"fri", time:"9:00 PM", sort:2100, artist:"Pretty Baby", venue:"Kings", tier:"context" },
+  { id:"fr-kg2", day:"fri", time:"10:00 PM", sort:2200, artist:"Motocrossed", venue:"Kings", tier:"check", conflict:"fr-1000", note:"Picked over More Eaze — bombastic 7-piece beats hushed ambient in a loud club." },
+  { id:"fr-kg3", day:"fri", time:"11:00 PM", sort:2300, artist:"Nana Grizol", venue:"Kings", tier:"context" },
+  { id:"fr-kg4", day:"fri", time:"12:00 AM", sort:2500, artist:"Algernon Cadwallader", venue:"Kings", tier:"must", note:"THE plan: arrive Kings ~11:45 PM to beat the line — small room, big buzz. Catch a chunk, then slide to Neptunes for Truth Club by ~12:20-12:25." },
+
+  { id:"fr-np1", day:"fri", time:"11:30 PM", sort:2330, artist:"Thomas Dollbaum", venue:"Neptunes", tier:"must" },
+  { id:"fr-np2", day:"fri", time:"12:30 AM", sort:2530, artist:"Truth Club", venue:"Neptunes", tier:"must", note:"Same building as Kings (shared entryway). Full commitment after ducking out of Algernon." },
+
+  { id:"fr-ph1", day:"fri", time:"12:30 AM", sort:2530, artist:"Cosmic Collective", venue:"Pour House", tier:"check", note:"Deprioritized — you said 'eh' on this one." },
+
+  { id:"fr-nh1", day:"fri", time:"9:00 PM", sort:2100, artist:"NC in C Presents: Terry Riley's \"In C\"", venue:"Nash Hall", tier:"wild", note:"Minimalist classical landmark piece — rare to catch live, pairs with your Okonski taste." },
+  { id:"fr-nh2", day:"fri", time:"10:00 PM", sort:2200, artist:"More Eaze", venue:"Nash Hall", tier:"coolio", conflict:"fr-1000", note:"Lost the 10:00 conflict to Motocrossed." },
+  { id:"fr-nh3", day:"fri", time:"11:00 PM", sort:2300, artist:"Basic", venue:"Nash Hall", tier:"coolio" },
+
+  { id:"fr-sl1", day:"fri", time:"9:00 PM", sort:2100, artist:"Buck Swope", venue:"Slim's", tier:"must" },
+
+  // ---------------- SATURDAY ----------------
+  { id:"sa-cp1", day:"sat", time:"3:00 PM", sort:1500, artist:"Annie DiRusso", venue:"City Plaza", tier:"coolio" },
+  { id:"sa-cp2", day:"sat", time:"4:15 PM", sort:1615, artist:"Sasami", venue:"City Plaza", tier:"context" },
+  { id:"sa-cp3", day:"sat", time:"5:45 PM", sort:1745, artist:"Willis", venue:"City Plaza", tier:"context" },
+  { id:"sa-cp4", day:"sat", time:"7:30 PM", sort:1930, artist:"Soccer Mommy", venue:"City Plaza", tier:"context" },
+  { id:"sa-cp5", day:"sat", time:"9:30 PM", sort:2130, artist:"King Princess", venue:"City Plaza", tier:"context", conflict:"sa-0930", note:"Headliner — genuinely great live, but you're skipping in favor of bedrumor. No regrets." },
+
+  { id:"sa-ln1", day:"sat", time:"9:00 PM", sort:2100, artist:"Setting", venue:"Lincoln Theater", tier:"context" },
+  { id:"sa-ln2", day:"sat", time:"10:00 PM", sort:2200, artist:"Sonny Miles", venue:"Lincoln Theater", tier:"wild", note:"Wildcard add — NC neo-soul/gospel/funk, Obama playlist alum. Zero conflict, sets up Okonski next." },
+  { id:"sa-ln3", day:"sat", time:"11:00 PM", sort:2300, artist:"Okonski", venue:"Lincoln Theater", tier:"must", conflict:"sa-1100", note:"Picked over Laveda — same lane as bedrumor/Parlor Greens." },
+  { id:"sa-ln4", day:"sat", time:"12:00 AM", sort:2500, artist:"Los Mirlos", venue:"Lincoln Theater", tier:"wild", conflict:"sa-1200", note:"The big swap — legendary Peruvian psych-cumbia, first Peruvian act at Coachella 2025. Catch Spacemoth's opener at Neptunes, then walk over and stay." },
+
+  { id:"sa-kg1", day:"sat", time:"8:30 PM", sort:2030, artist:"Organically Programmed", venue:"Kings", tier:"context" },
+  { id:"sa-kg2", day:"sat", time:"9:30 PM", sort:2130, artist:"Lucille Klement", venue:"Kings", tier:"check" },
+  { id:"sa-kg3", day:"sat", time:"11:30 PM", sort:2330, artist:"Forager", venue:"Kings", tier:"must", note:"Easy walk from Okonski at Lincoln." },
+
+  { id:"sa-np1", day:"sat", time:"11:00 PM", sort:2300, artist:"Laveda", venue:"Neptunes", tier:"check", conflict:"sa-1100", note:"Lost the 11:00 conflict to Okonski." },
+  { id:"sa-np2", day:"sat", time:"12:00 AM", sort:2500, artist:"Spacemoth", venue:"Neptunes", tier:"check", conflict:"sa-1200", note:"Catch the opener here, then walk to Lincoln for Los Mirlos." },
+
+  { id:"sa-ph1", day:"sat", time:"9:30 PM", sort:2130, artist:"bedrumor", venue:"Pour House", tier:"must", conflict:"sa-0930", note:"YOUR pick over King Princess. Custom-built for your taste — no regrets." },
+  { id:"sa-ph2", day:"sat", time:"12:30 AM", sort:2530, artist:"Horsegirl", venue:"Pour House", tier:"check", note:"Noisier than your usual — could feel abrasive if you're running on fumes by this point." },
+];
+
+// ---------- STATE ----------
+let status = {}; // { id: 'seen' | 'skipped' }
+let activeDay = "thu";
+let activeFilter = "all";
+let storageReady = false;
+
+const STATUS_KEY = "hopscotch2026-status";
+
+async function loadStatus() {
+  try {
+    const raw = localStorage.getItem(STATUS_KEY);
+    if (raw) status = JSON.parse(raw);
+  } catch (e) {
+    status = {};
+  }
+  storageReady = true;
+  render();
+}
+
+async function saveStatus() {
+  try {
+    localStorage.setItem(STATUS_KEY, JSON.stringify(status));
+  } catch (e) { /* ignore */ }
+}
+
+function cycleStatus(id) {
+  const cur = status[id];
+  if (!cur) status[id] = "seen";
+  else if (cur === "seen") status[id] = "skipped";
+  else delete status[id];
+  saveStatus();
+  render();
+}
+
+// ---------- NOW-PLAYING DETECTION ----------
+function isNowPlaying(item) {
+  const now = new Date();
+  // Festival: Thu Sep 10, Fri Sep 11, Sat Sep 12, 2026
+  const dayDateMap = { thu: 10, fri: 11, sat: 12 };
+  const targetDate = dayDateMap[item.day];
+  if (!targetDate) return false;
+  if (now.getFullYear() !== 2026 || now.getMonth() !== 8) return false; // month 8 = Sept
+
+  // handle AM times as "next day early morning" belonging to this show day
+  let hour = parseInt(item.time);
+  const isPM = item.time.includes("PM");
+  const isAM = item.time.includes("AM");
+  if (isPM && hour !== 12) hour += 12;
+  if (isAM && hour === 12) hour = 0;
+  const min = parseInt(item.time.split(":")[1]);
+
+  let showDate = targetDate;
+  if (isAM) showDate += 1; // AM sets happen after midnight, technically next calendar date
+
+  if (now.getDate() !== showDate) return false;
+
+  const startMinutes = hour * 60 + min;
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  return nowMinutes >= startMinutes - 10 && nowMinutes <= startMinutes + 45;
+}
+
+// ---------- RENDER ----------
+function tierLabel(t) {
+  return { must: "Must See", check: "Check Out", coolio: "Coolio", wild: "Wildcard", context: "FYI" }[t] || t;
+}
+function tierIcon(t) {
+  return { must: "★", check: "◆", coolio: "●", wild: "✦", context: "·" }[t] || "";
+}
+
+function render() {
+  const app = document.getElementById("app");
+  if (!storageReady) {
+    app.innerHTML = `<div class="empty">loading your festival...</div>`;
+    return;
+  }
+
+  const dayItems = ARTISTS.filter(a => a.day === activeDay);
+
+  let filtered = dayItems;
+  if (activeFilter === "must") filtered = dayItems.filter(a => a.tier === "must");
+  if (activeFilter === "picks") filtered = dayItems.filter(a => ["must","check","coolio","wild"].includes(a.tier));
+  if (activeFilter === "conflict") filtered = dayItems.filter(a => a.conflict);
+
+  filtered = [...filtered].sort((a,b) => a.sort - b.sort);
+
+  const total = dayItems.filter(a => ["must","check","coolio","wild"].includes(a.tier)).length;
+  const seenCount = dayItems.filter(a => status[a.id] === "seen" && ["must","check","coolio","wild"].includes(a.tier)).length;
+  const pct = total ? Math.round((seenCount/total)*100) : 0;
+
+  app.innerHTML = `
+    <header>
+      <div class="title-row">
+        <h1>Hopscotch</h1>
+        <span class="subtitle">2026 · Raleigh</span>
+      </div>
+      <div class="subtitle" style="margin-top:4px;">Sept 10&ndash;12 &middot; Josh's tracker</div>
+      <div class="scribble"></div>
+      <div class="day-tabs">
+        ${DAYS.map(d => `
+          <div class="day-tab ${activeDay===d.key ? 'active':''}" data-day="${d.key}">
+            ${d.label}<span class="d">${d.date}</span>
+          </div>
+        `).join('')}
+      </div>
+      <div class="filters">
+        <div class="chip ${activeFilter==='all'?'active':''}" data-filter="all">All</div>
+        <div class="chip ${activeFilter==='must'?'active':''}" data-filter="must">★ Must See</div>
+        <div class="chip ${activeFilter==='picks'?'active':''}" data-filter="picks">My Picks</div>
+        <div class="chip ${activeFilter==='conflict'?'active':''}" data-filter="conflict">⚡ Conflicts</div>
+      </div>
+      <div class="progress-row">
+        <span>${seenCount}/${total} seen</span>
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      </div>
+    </header>
+    <div class="list">
+      ${filtered.length === 0 ? `<div class="empty">Nothing here. Try a different filter.</div>` : filtered.map(cardHtml).join('')}
+    </div>
+    <footer>Tap a card to stamp it seen. Tap again to mark skipped. Tap once more to clear.</footer>
+  `;
+
+  document.querySelectorAll('.day-tab').forEach(el => {
+    el.addEventListener('click', () => { activeDay = el.dataset.day; render(); });
+  });
+  document.querySelectorAll('.chip').forEach(el => {
+    el.addEventListener('click', () => { activeFilter = el.dataset.filter; render(); });
+  });
+  document.querySelectorAll('.card').forEach(el => {
+    el.addEventListener('click', () => cycleStatus(el.dataset.id));
+  });
+}
+
+function cardHtml(item) {
+  const st = status[item.id];
+  const now = isNowPlaying(item);
+  return `
+    <div class="card ${st==='seen'?'seen':''} ${st==='skipped'?'skipped':''} ${now?'now-glow':''}" data-id="${item.id}">
+      ${now ? `<span class="now-badge">Now</span>` : ''}
+      <div class="tier-bar ${item.tier}"></div>
+      <div class="card-body">
+        <div class="card-top">
+          <div>
+            <div class="time">${item.time}</div>
+            <div class="artist-name">${item.artist}</div>
+            <div class="venue">${item.venue}</div>
+          </div>
+        </div>
+        <div class="tag-row">
+          <span class="tag ${item.tier}">${tierIcon(item.tier)} ${tierLabel(item.tier)}</span>
+          ${item.conflict ? `<span class="tag conflict">⚡ conflict</span>` : ''}
+        </div>
+        ${item.note ? `<div class="note">${item.note}</div>` : ''}
+      </div>
+      <div class="status-btn">
+        <div class="stamp ${st==='seen'?'seen':''} ${st==='skipped'?'skipped':''}">
+          ${st==='seen' ? '✓' : st==='skipped' ? '×' : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+loadStatus();
+</script>
+</body>
+</html>
